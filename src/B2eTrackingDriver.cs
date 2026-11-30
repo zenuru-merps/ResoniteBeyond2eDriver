@@ -33,6 +33,18 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 		B2eSettings.CurrentDriver = this;
 	}
 
+	private void UpdateTrackingStatus(string status)
+	{
+		try
+		{
+			_settings?.RunSynchronously(() => _settings.TrackingStatus.Value = status);
+		}
+		catch (Exception e)
+		{
+			UniLog.Error($"[BsB2e] caught exception setting tracking status: {e.Message}");
+		}
+	}
+
 	internal void InitializeSharedMem()
 	{
 		if (_sharedMem != null)
@@ -49,18 +61,18 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 			_accessor = _sharedMem.CreateViewAccessor(0, Marshal.SizeOf<B2eSharedGazeData>());
 			IsInitialized = true;
 			UniLog.Log("[BsB2e] shared memory initialization successful");
-			_settings?.TrackingStatus.Value = "Awaiting tracking data";
+			UpdateTrackingStatus("Awaiting tracking data");
 			return;
 		}
 		catch (FileNotFoundException e)
 		{
 			UniLog.Error($"[BsB2e] shared memory initialization failed: {e.Message}");
-			_settings?.TrackingStatus.Value = $"Shared memory initialization failed (Is the Beyond Eyetracking app running?)";
+			UpdateTrackingStatus("Shared memory initialization failed (Is the Beyond Eyetracking app running?)");
 		}
 		catch (Exception e)
 		{
 			UniLog.Error($"[BsB2e] shared memory initialization failed: {e.Message}");
-			_settings?.TrackingStatus.Value = $"Shared memory initialization failed: {e.Message}";
+			UpdateTrackingStatus($"Shared memory initialization failed: {e.Message}");
 		}
 
 		IsInitialized = false;
@@ -102,7 +114,7 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 
 		if (!IsActive)
 		{
-			_settings?.TrackingStatus.Value = $"Tracking disabled";
+			UpdateTrackingStatus($"Tracking disabled");
 			return;
 		}
 
@@ -114,7 +126,7 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 		{
 			IsActive = false;
 			UniLog.Error($"[BsB2e] exception reading shared memory: {e.Message}");
-			_settings?.TrackingStatus.Value = $"Tracking data exception: {e.Message}";
+			UpdateTrackingStatus($"Tracking data exception: {e.Message}");
 		}
 
 		var nowms = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -135,7 +147,7 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 		if (!IsActive)
 		{
 			SetTracking(false);
-			_settings?.TrackingStatus.Value = "Tracking paused";
+			UpdateTrackingStatus("Tracking paused");
 			return;
 		}
 
@@ -147,8 +159,8 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 		_eyes.Timestamp = ettms;
 		_eyes.ComputeCombinedEyeParameters();
 		_eyes.FinishUpdate();
-		
-		_settings?.TrackingStatus.Value = "Tracking active";
+
+		UpdateTrackingStatus("Tracking active");
 	}
 
 	public void CollectDeviceInfos(DataTreeList list)
