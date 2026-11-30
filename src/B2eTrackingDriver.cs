@@ -85,8 +85,7 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 
 		_input = inputInterface;
 		UniLog.Log($"[BsB2e] Driver initializing (Build config: {BuildConfig})");
-		if (_settings == null)
-			Settings.RegisterComponentChanges<B2eSettings>(OnSettingsChanged);
+		Settings.RegisterComponentChanges<B2eSettings>(OnSettingsChanged);
 		InitializeSharedMem();
 		_eyes = new Eyes(inputInterface, EyeDriverName, false);
 	}
