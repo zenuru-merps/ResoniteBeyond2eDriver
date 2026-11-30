@@ -27,10 +27,20 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 
 	public int UpdateOrder => 100;
 
-	private void OnSettingsChanged(B2eSettings component)
+	private void OnSettingsComponentChanged(B2eSettings component)
 	{
+		_settings?.EyeTrackingEnabled.OnValueChange -= OnEyeTrackingEnabledChanged;
+
 		_settings = component;
 		B2eSettings.CurrentDriver = this;
+
+		_settings?.EyeTrackingEnabled.OnValueChange += OnEyeTrackingEnabledChanged;
+	}
+
+	private void OnEyeTrackingEnabledChanged(SyncField<bool> syncField)
+	{
+		if (!IsInitialized && syncField.Value)
+			InitializeSharedMem();
 	}
 
 	private void UpdateTrackingStatus(string status)
@@ -85,7 +95,8 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 
 		_input = inputInterface;
 		UniLog.Log($"[BsB2e] Driver initializing (Build config: {BuildConfig})");
-		Settings.RegisterComponentChanges<B2eSettings>(OnSettingsChanged);
+		Settings.RegisterComponentChanges<B2eSettings>(OnSettingsComponentChanged);
+		_settings?.EyeTrackingEnabled.OnValueChange += OnEyeTrackingEnabledChanged;
 		InitializeSharedMem();
 		_eyes = new Eyes(inputInterface, EyeDriverName, false);
 	}
@@ -113,7 +124,9 @@ public class B2eTrackingDriver(B2eSettings? settings = null) : IInputDriver
 
 		if (!IsActive)
 		{
-			UpdateTrackingStatus($"Tracking disabled");
+			if (!_settings!.EyeTrackingEnabled.Value)
+				UpdateTrackingStatus("Tracking disabled");
+			
 			return;
 		}
 
